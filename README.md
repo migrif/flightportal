@@ -6,7 +6,9 @@ Displays live details of planes flying overhead on an Adafruit MatrixPortal M4 a
 
 https://user-images.githubusercontent.com/103124527/206902629-1f31bd41-d8a8-415e-a35a-625efb20b3d6.MOV
 
-*Video sped up — speeds and delays are all configurable in code.py*
+*Video shows the original version, sped up — speeds and delays are all configurable in code.py*
+
+The display images below are drawn from pixels read back from the board, using sample flights.
 
 ---
 
@@ -102,6 +104,8 @@ It will start running automatically.
 
 ## Web page
 
+![Web page listing aircraft in the area, with buttons to try the animations and logos](images/web-page.png)
+
 The board prints its address on the serial console when it starts, for example `Web page: http://192.168.1.50`. Open it from any device on the same network. Reserve the address in your router so it does not change.
 
 Settings saved there are kept in the board's internal memory and override `settings.toml` (WiFi details always come from `settings.toml`). The page has no password, so anyone on your network can use it. It is off for about 15 seconds at each update, because the WiFi chip cannot take visitors while it opens a secure connection.
@@ -109,6 +113,8 @@ Settings saved there are kept in the board's internal memory and override `setti
 ---
 
 ## Display layout
+
+![Flight pages for Air New Zealand, Jetstar, Emirates and QantasLink](images/flight-pages.png)
 
 | Row | Shows | Example |
 |-----|-------|---------|
@@ -118,9 +124,17 @@ Settings saved there are kept in the board's internal memory and override `setti
 
 Air New Zealand, Jetstar, Emirates and Qantas flights show a small airline logo in the top right corner. A full-screen logo before each flight can be switched on too. To add an airline, add its callsign prefix to `LOGOS` in `screen.py`, a 12x10 logo to `CORNER_LOGOS` in `sprites.py`, and a 64x32 indexed-colour BMP to `logos/`.
 
+![Full-screen logos for Air New Zealand, Jetstar, Emirates and Qantas](images/logos.png)
+
 Altitude is coloured from red (low) through yellow and green to blue (high).
 
+Jets, propeller aircraft, helicopters and rescue helicopters each have their own animation:
+
+![Jet, propeller aircraft, helicopter and rescue helicopter animations](images/animations.png)
+
 After the last aircraft a radar page shows them all, north up, with home as the white cross. It is scaled to fit your search area. Between updates, aircraft are moved along their last known heading, so radar positions are estimates. Set your home position on the web page; otherwise the middle of the search area is used.
+
+<img src="images/radar.png" width="400" alt="Radar page with home in the middle and four aircraft">
 
 Each of these can be switched off on the web page.
 
