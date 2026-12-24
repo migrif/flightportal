@@ -17,6 +17,10 @@ https://user-images.githubusercontent.com/103124527/206902629-1f31bd41-d8a8-415e
 - **Multiple planes** — cycles through all airborne aircraft in your bounding box, showing a count first
 - **Configuration via `settings.toml`** instead of the old `secrets.py` format
 - **Watchdog improvements** — feeds the watchdog during all long operations to prevent unexpected resets
+- **Web page** — change settings and see live flights from a browser on your network
+- **Aircraft animations** — jets, propeller aircraft, helicopters and rescue helicopters each look different, and fly the way they are really heading
+- **Mini radar** — all aircraft plotted around your home
+- **Runs unattended** — stays within the OpenSky daily quota, and recovers from network and data errors
 - **ESP32 auto-recovery** — automatically resets and reconnects the ESP32 co-processor if it becomes unresponsive
 
 ---
@@ -76,19 +80,49 @@ status_leds = "True"
 
 > **Bounds box format:** OpenSky expects `lamin,lomin,lamax,lomax` — that's south latitude first, then west longitude, then north latitude, then east longitude. Getting this wrong will return no results.
 
-### 5. Copy code.py
+### 5. Copy the code
 
-Copy `code.py` to the root of your CIRCUITPY drive. It will start running automatically.
+Copy these to the root of your CIRCUITPY drive, `code.py` last:
+
+```
+aircraft.py
+index.html
+screen.py
+sprites.py
+store.py
+types.txt
+webgui.py
+logos/
+code.py
+```
+
+It will start running automatically.
+
+---
+
+## Web page
+
+The board prints its address on the serial console when it starts, for example `Web page: http://192.168.1.50`. Open it from any device on the same network. Reserve the address in your router so it does not change.
+
+Settings saved there are kept in the board's internal memory and override `settings.toml` (WiFi details always come from `settings.toml`). The page has no password, so anyone on your network can use it. It is off for about 15 seconds at each update, because the WiFi chip cannot take visitors while it opens a secure connection.
 
 ---
 
 ## Display layout
 
-| Row | Short display | Notes |
-|-----|--------------|-------|
-| 1 | Callsign | e.g. `ANZ555` |
-| 2 | Altitude | e.g. `35000ft` |
-| 3 | Speed + Heading | e.g. `480kt 270d` |
+| Row | Shows | Example |
+|-----|-------|---------|
+| 1 | Callsign, taking turns with airline and aircraft type | `ANZ681`, `Air NZ`, `A320` |
+| 2 | Altitude, climb or descend arrow, heading arrow | `35975ft` |
+| 3 | Speed and heading | `480kt 217°` |
+
+Air New Zealand, Jetstar, Emirates and Qantas flights show a small airline logo in the top right corner. A full-screen logo before each flight can be switched on too. To add an airline, add its callsign prefix to `LOGOS` in `screen.py`, a 12x10 logo to `CORNER_LOGOS` in `sprites.py`, and a 64x32 indexed-colour BMP to `logos/`.
+
+Altitude is coloured from red (low) through yellow and green to blue (high).
+
+After the last aircraft a radar page shows them all, north up, with home as the white cross. It is scaled to fit your search area. Between updates, aircraft are moved along their last known heading, so radar positions are estimates. Set your home position on the web page; otherwise the middle of the search area is used.
+
+Each of these can be switched off on the web page.
 
 When multiple planes are found, a count is shown first (e.g. `3 planes nearby`) then each plane cycles through with its own animation.
 
@@ -96,23 +130,19 @@ When multiple planes are found, a count is shown first (e.g. `3 planes nearby`) 
 
 ## Configuration
 
-At the top of `code.py` you can adjust:
-
-```python
-QUERY_DELAY = 30                    # Seconds between OpenSky queries
-PAUSE_BETWEEN_LABEL_SCROLLING = 3   # Seconds between each row scrolling
-PLANE_SPEED = 0.02                  # Seconds per pixel for plane animation (lower = faster)
-TEXT_SPEED = 0.04                   # Seconds per pixel for text scrolling
-ROW_ONE_COLOUR = 0xEE82EE           # Callsign colour
-ROW_TWO_COLOUR = 0x4B0082           # Altitude colour
-ROW_THREE_COLOUR = 0xFFA500         # Speed/heading colour
-```
+Use the web page. Defaults are in `DEFAULTS` at the top of `store.py`.
 
 ---
 
 ## OpenSky API rate limits
 
-The anonymous OpenSky API allows one request per 10 seconds. With the default `QUERY_DELAY` of 30 seconds you are well within this limit. See the [OpenSky API docs](https://openskynetwork.github.io/opensky-api/rest.html#limitations) for full details. Creating a free OpenSky account gives you a higher rate limit if needed.
+Anonymous use of OpenSky allows 400 credits a day. An area up to 25 square degrees costs 1 credit per request, so the default of 220 seconds between updates uses about 393 a day. If the quota runs out, the display shows how long until it retries.
+
+## Aircraft detection
+
+Types and owners come from [hexdb.io](https://hexdb.io). `types.txt` lists the ICAO type codes of helicopters and jets; other known types count as propeller aircraft. If the type is unknown, New Zealand `ZK-H..` and `ZK-I..` registrations count as helicopters.
+
+A helicopter counts as a rescue helicopter when its owner or callsign matches the lists at the top of `aircraft.py`. Airline names are there too.
 
 ---
 

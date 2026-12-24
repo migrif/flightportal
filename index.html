@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlightPortal</title><link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--line:#d9dce2;--mute:#626a78;--act:#5a35b0}
+@media(prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1e2128;--line:#343944;--mute:#9aa3b2;--act:#a88bf0}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;padding:20px 16px;background:var(--bg);font:16px/1.45 system-ui,sans-serif}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+.mute,label span{color:var(--mute);font-size:14px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0}dt{color:var(--mute);font-size:13px}dd{margin:0;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left}td,th{padding:6px 12px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}label{display:block}
+input:not([type=checkbox]){display:block;width:100%;height:40px;margin-top:4px;padding:6px 8px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{padding:0;margin-bottom:8px}.wide{grid-column:1/-1}button{font:inherit;padding:9px 16px;border-radius:6px;border:1px solid var(--act);background:none;color:var(--act);cursor:pointer}
+button.main{background:var(--act);color:var(--card)}#msg{margin-left:10px}
+</style></head><body>
+<h1>FlightPortal</h1><div class="mute" id="state" role="status">Connecting…</div>
+<section><h2>Aircraft in your area</h2><div class="scroll"><table><thead><tr><th>Callsign<th>Airline<th>Kind<th>Type<th>Altitude<th>Speed<th>Heading</thead><tbody id="rows"></tbody></table></div></section>
+<section><h2>Try the animations and logos</h2><div class="row"><button data-kind="jet">Jet</button><button data-kind="prop">Propeller</button><button data-kind="helicopter">Helicopter</button><button data-kind="rescue">Rescue helicopter</button><button data-kind="radar">Radar</button><button data-kind="ANZ">Air NZ</button><button data-kind="JST">Jetstar</button><button data-kind="UAE">Emirates</button><button data-kind="QFA">Qantas</button></div></section>
+<section><h2>Settings</h2><form id="form">
+<label><span>South latitude</span><input name="b0" inputmode="text" required></label><label><span>North latitude</span><input name="b2" required></label>
+<label><span>West longitude</span><input name="b1" required></label><label><span>East longitude</span><input name="b3" required></label>
+<label><span>Seconds between updates</span><input name="poll" type="number" min="30" max="3600" required></label>
+<label><span>Seconds per aircraft</span><input name="show" type="number" min="3" max="60" required></label>
+<label><span>Animation speed (ms per pixel, lower is faster)</span><input name="speed" type="number" min="5" max="100" required></label>
+<label><span>Callsign colour</span><input name="c1" type="color"></label><label><span>Altitude colour</span><input name="c2" type="color"></label><label><span>Speed and heading colour</span><input name="c3" type="color"></label>
+<label><span>Home latitude (optional)</span><input name="h0" placeholder="Middle of area"></label><label><span>Home longitude (optional)</span><input name="h1" placeholder="Middle of area"></label>
+<fieldset class="wide"><legend>Display features</legend>
+<label><input name="direction" type="checkbox"> Aircraft cross the screen the way they are flying</label>
+<label><input name="arrows" type="checkbox"> Heading and climb arrows</label>
+<label><input name="altcolour" type="checkbox"> Colour altitude from warm (low) to cool (high)</label>
+<label><input name="details" type="checkbox"> Alternate the callsign with airline and aircraft type</label>
+<label><input name="variety" type="checkbox"> Separate propeller and rescue helicopter animations</label>
+<label><input name="corner" type="checkbox"> Small airline logo in the corner of the flight page</label>
+<label><input name="logos" type="checkbox"> Full-screen airline logo after the animation</label>
+<label><input name="radar" type="checkbox"> Radar page after the last aircraft</label>
+<label><input name="leds" type="checkbox"> Status light on the board</label></fieldset>
+<div class="wide mute" id="quota"></div>
+<div class="wide"><button class="main">Save settings</button><span id="msg" role="status"></span></div></form></section>
+<section><h2>Device health</h2><dl><div><dt>Running for<dd id="up"></div><div><dt>Next update<dd id="next"></div><div><dt>OpenSky credits left<dd id="credits"></div><div><dt>Free memory<dd id="mem"></div><div><dt>Starts<dd id="boots"></div><div><dt>Errors recovered<dd id="errors"></div></dl><p class="mute" id="last"></p></section>
+<script>
+const $=i=>document.getElementById(i),f=$('form');let filled=false;const SW=['direction','arrows','altcolour','details','variety','corner','logos','radar','leds'],KIND={jet:'Jet',prop:'Propeller',helicopter:'Helicopter',rescue:'Rescue helicopter'};
+const dur=s=>s<60?s+'s':s<3600?Math.floor(s/60)+'m '+s%60+'s':s<86400?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h';
+function quota(){const b=[0,1,2,3].map(i=>+f['b'+i].value),a=(b[2]-b[0])*(b[3]-b[1]),cost=a<=25?1:a<=100?2:a<=400?3:4,n=Math.round(86400/f.poll.value*cost);
+$('quota').textContent=isFinite(n)?`Uses about ${n} of the 400 free OpenSky credits a day.`+(n>400?' It will run out and pause until the next day. 220 seconds or more avoids this.':''):''}
+function fill(c){c.bounds.split(',').forEach((v,i)=>f['b'+i].value=v);for(const k of['poll','show','speed'])f[k].value=c[k];
+for(const k of['c1','c2','c3'])f[k].value='#'+c[k].toString(16).padStart(6,'0');for(const k of SW)f[k].checked=c[k];c.home.split(',').forEach((v,i)=>f['h'+i].value=v);quota();filled=true}
+async function load(){try{const s=await(await fetch('/api/status',{signal:AbortSignal.timeout(20000)})).json();
+$('state').textContent=s.state+(s.limited?', resumes in '+dur(s.limited):'');
+const r=$('rows');r.replaceChildren();for(const a of s.flights){const tr=r.insertRow();for(const v of[a.callsign,a.airline||'–',KIND[a.kind],a.type||'Unknown',a.alt.toLocaleString()+' ft'+(a.climb>0?' ↑':a.climb<0?' ↓':''),a.speed+' kt',a.heading==null?'–':a.heading+'°'])tr.insertCell().textContent=v}
+if(!s.flights.length){const td=r.insertRow().insertCell();td.colSpan=7;td.className='mute';td.textContent='No aircraft right now.'}
+$('up').textContent=dur(s.uptime);$('next').textContent=dur(s.next);$('credits').textContent=s.credits??'Unknown';$('mem').textContent=Math.round(s.memory/1024)+' KB';$('boots').textContent=s.log.boots;$('errors').textContent=s.log.errors;
+$('last').textContent=s.log.last?'Last error: '+s.log.last:'';if(!filled)fill(s.config)}catch(e){$('state').textContent='Fetching flights, back in about 15 seconds.'}setTimeout(load,5000)}
+async function post(p,v){const r=await fetch(p,{method:'POST',headers:{'X-FlightPortal':'1'},body:JSON.stringify(v)});if(!r.ok)throw Error((await r.json()).error)}
+document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>post('/api/test',{kind:b.dataset.kind}).catch(()=>{}));
+f.oninput=quota;f.onsubmit=async e=>{e.preventDefault();const v={bounds:[0,1,2,3].map(i=>f['b'+i].value.trim()).join(','),home:f.h0.value.trim()+','+f.h1.value.trim()};for(const k of SW)v[k]=f[k].checked;for(const k of['poll','show','speed'])v[k]=+f[k].value;for(const k of['c1','c2','c3'])v[k]=parseInt(f[k].value.slice(1),16);
+$('msg').textContent='Saving…';try{await post('/api/settings',v);$('msg').textContent='Saved'}catch(x){$('msg').textContent='Not saved: '+x.message}};
+load();
+</script></body></html>
