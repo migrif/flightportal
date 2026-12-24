@@ -1,29 +1,52 @@
 # flightportal-opensky
 
-Displays live details of planes flying overhead on an Adafruit MatrixPortal M4 and 64x32 RGB LED matrix. When a plane enters your configured bounding box, a small plane animation flies across the display, followed by the callsign, altitude, speed and heading for each aircraft. Multiple planes are cycled through one by one, with a count shown first.
+Shows live details of the aircraft flying near you on an Adafruit MatrixPortal M4 and a 64x32 RGB LED matrix. Each aircraft flies across the display, followed by its callsign, airline, type, altitude, speed and heading. Everything can be changed from a web page that runs on the device.
 
-> Based on the original [flightportal](https://github.com/smartbutnot/flightportal) project by smartbutnot. This version updates it to use the OpenSky Network API (FlightRadar24 no longer works on embedded clients) and targets CircuitPython 10.
+![Flight pages for Air New Zealand, Jetstar, Emirates and QantasLink](images/flight-pages.png)
 
-https://user-images.githubusercontent.com/103124527/206902629-1f31bd41-d8a8-415e-a35a-625efb20b3d6.MOV
+## Features
 
-*Video shows the original version, sped up — speeds and delays are all configurable in code.py*
+- **Flight details:** callsign, airline and aircraft type take turns above the altitude, speed and heading
+- **Arrows and colour:** arrows show heading and climb or descent, and altitude runs from red (low) to blue (high)
+- **Airline logos:** Air New Zealand, Jetstar, Emirates and Qantas, small in the corner or full-screen
+- **Animations:** jets, propeller aircraft, helicopters and rescue helicopters each look different, and planes cross in the direction they are really flying
+- **Mini radar:** every aircraft plotted around your home
+- **Web page:** see live flights, change settings, switch features on or off, and check the device's health
+- **Built to run unattended:** stays within the free OpenSky daily quota, and recovers by itself from network and data errors
 
-The display images below are drawn from pixels read back from the board, using sample flights.
+### Animations
+
+![Jet, propeller aircraft, helicopter and rescue helicopter animations](images/animations.png)
+
+### Mini radar
+
+<img src="images/radar.png" width="400" alt="Radar page with home in the middle and four aircraft">
+
+### Full-screen airline logos
+
+Off by default; switch them on from the web page.
+
+![Full-screen logos for Air New Zealand, Jetstar, Emirates and Qantas](images/logos.png)
+
+### Web page
+
+![Web page listing aircraft in the area, with buttons to try the animations and logos](images/web-page.png)
+
+*The display images are drawn from pixels read back from the board, using sample flights.*
 
 ---
 
 ## What's different from the original
 
-- **OpenSky Network API** instead of FlightRadar24 (FR24's HTTPS endpoint is no longer compatible with the ESP32 co-processor on the MatrixPortal)
-- **CircuitPython 10** compatibility — uses `display.root_group` instead of the removed `display.show()`
-- **Multiple planes** — cycles through all airborne aircraft in your bounding box, showing a count first
-- **Configuration via `settings.toml`** instead of the old `secrets.py` format
-- **Watchdog improvements** — feeds the watchdog during all long operations to prevent unexpected resets
-- **Web page** — change settings and see live flights from a browser on your network
-- **Aircraft animations** — jets, propeller aircraft, helicopters and rescue helicopters each look different, and fly the way they are really heading
-- **Mini radar** — all aircraft plotted around your home
-- **Runs unattended** — stays within the OpenSky daily quota, and recovers from network and data errors
-- **ESP32 auto-recovery** — automatically resets and reconnects the ESP32 co-processor if it becomes unresponsive
+Based on the original [flightportal](https://github.com/smartbutnot/flightportal) project by smartbutnot. As well as the features above, this version uses:
+
+- **OpenSky Network API** instead of FlightRadar24, whose HTTPS endpoint no longer works with the MatrixPortal's ESP32 WiFi chip
+- **CircuitPython 10**
+- **`settings.toml`** instead of the old `secrets.py`
+
+Video of the original version, sped up:
+
+https://user-images.githubusercontent.com/103124527/206902629-1f31bd41-d8a8-415e-a35a-625efb20b3d6.MOV
 
 ---
 
@@ -56,11 +79,13 @@ This is important — old firmware causes connection instability:
 Copy the following into the `/lib` folder on your CIRCUITPY drive. Get them from the [CircuitPython library bundle](https://circuitpython.org/libraries) — make sure the bundle version matches your CircuitPython version.
 
 ```
+adafruit_bus_device/
 adafruit_connection_manager.mpy
 adafruit_display_text/
 adafruit_esp32spi/
 adafruit_matrixportal/
 adafruit_requests.mpy
+neopixel.mpy
 ```
 
 ### 4. Configure settings.toml
@@ -102,9 +127,7 @@ It will start running automatically.
 
 ---
 
-## Web page
-
-![Web page listing aircraft in the area, with buttons to try the animations and logos](images/web-page.png)
+## Using the web page
 
 The board prints its address on the serial console when it starts, for example `Web page: http://192.168.1.50`. Open it from any device on the same network. Reserve the address in your router so it does not change.
 
@@ -114,8 +137,6 @@ Settings saved there are kept in the board's internal memory and override `setti
 
 ## Display layout
 
-![Flight pages for Air New Zealand, Jetstar, Emirates and QantasLink](images/flight-pages.png)
-
 | Row | Shows | Example |
 |-----|-------|---------|
 | 1 | Callsign, taking turns with airline and aircraft type | `ANZ681`, `Air NZ`, `A320` |
@@ -124,21 +145,13 @@ Settings saved there are kept in the board's internal memory and override `setti
 
 Air New Zealand, Jetstar, Emirates and Qantas flights show a small airline logo in the top right corner. A full-screen logo before each flight can be switched on too. To add an airline, add its callsign prefix to `LOGOS` in `screen.py`, a 12x10 logo to `CORNER_LOGOS` in `sprites.py`, and a 64x32 indexed-colour BMP to `logos/`.
 
-![Full-screen logos for Air New Zealand, Jetstar, Emirates and Qantas](images/logos.png)
-
 Altitude is coloured from red (low) through yellow and green to blue (high).
-
-Jets, propeller aircraft, helicopters and rescue helicopters each have their own animation:
-
-![Jet, propeller aircraft, helicopter and rescue helicopter animations](images/animations.png)
 
 After the last aircraft a radar page shows them all, north up, with home as the white cross. It is scaled to fit your search area. Between updates, aircraft are moved along their last known heading, so radar positions are estimates. Set your home position on the web page; otherwise the middle of the search area is used.
 
-<img src="images/radar.png" width="400" alt="Radar page with home in the middle and four aircraft">
-
 Each of these can be switched off on the web page.
 
-When multiple planes are found, a count is shown first (e.g. `3 planes nearby`) then each plane cycles through with its own animation.
+A count is shown after each update (e.g. `3 Aircraft in Area`), then each aircraft in turn.
 
 ---
 
